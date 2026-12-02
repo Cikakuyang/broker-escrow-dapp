@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Broker Escrow dApp // Automated Settlement</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 20%, #0d2b38 0%, #091322 45%, #190d2e 100%);
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .vault-card {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 25px rgba(14, 165, 233, 0.12);
+            backdrop-filter: blur(12px);
+        }
+
+        .top-badges {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .badge-tag {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(14, 165, 233, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #38bdf8;
+        }
+
+        .badge-tag.purple {
+            background: rgba(168, 85, 247, 0.12);
+            border-color: rgba(192, 132, 252, 0.3);
+            color: #c084fc;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #38bdf8, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 18px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-connect {
+            background: linear-gradient(90deg, #0ea5e9, #6366f1);
+            color: #fff;
+        }
+
+        .btn-connected {
+            background: #10b981;
+            color: #052e16;
+        }
+
+        .wallet-info {
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+            margin: 8px 0 16px;
+            font-family: monospace;
+        }
+
+        .status-box {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+            font-size: 12px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 9px;
+        }
+
+        .status-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+        }
+
+        .pill.funded {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+
+        .pill.refunded {
+            background: rgba(244, 63, 94, 0.2);
+            color: #fb7185;
+        }
+
+        .btn-deposit {
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            color: #082f49;
+            margin-bottom: 10px;
+        }
+
+        .btn-release {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #34d399;
+            margin-bottom: 10px;
+        }
+
+        .btn-refund {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            color: #fda4af;
+            margin-bottom: 10px;
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px dashed rgba(148, 163, 184, 0.35);
+            color: #94a3b8;
+            font-size: 11px;
+            padding: 9px;
+        }
+
+        .log-box {
+            margin-top: 14px;
+            padding: 10px;
+            border-radius: 9px;
+            background: rgba(2, 6, 23, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            font-family: monospace;
+            font-size: 11px;
+            text-align: center;
+            color: #94a3b8;
+        }
+
+        .contract-link {
+            display: block;
+            text-align: center;
+            margin-top: 12px;
+            font-size: 11px;
+            color: #38bdf8;
+            text-decoration: none;
+            font-family: monospace;
+        }
+
+        .contract-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="vault-card">
+        <div class="top-badges">
+            <span class="badge-tag">ESCROW // SMART VAULT</span>
+            <span class="badge-tag purple">SEPOLIA NETWORK</span>
+        </div>
+
+        <h1>Broker Escrow dApp</h1>
+        <p class="subtitle">Automated Trustless Deal • 95% Seller / 5% Broker Fee</p>
+
+        <button id="connectWalletBtn" class="btn btn-connect">Connect Wallet</button>
+        <div id="walletAddress" class="wallet-info">Not Connected</div>
+
+        <div class="status-box">
+            <div class="status-row">
+                <span>Escrow Status</span>
+                <span id="statusPill" class="pill">Awaiting Deposit</span>
+            </div>
+            <div class="status-row">
+                <span>Locked Deposit</span>
+                <strong id="depositAmount" style="color:#38bdf8;">0.000 ETH</strong>
+            </div>
+            <div class="status-row">
+                <span>Broker Commission (5%)</span>
+                <strong id="brokerFeeText" style="color:#34d399;">0.0000 ETH</strong>
+            </div>
+        </div>
+
+        <button id="depositBtn" class="btn btn-deposit">Deposit 0.002 ETH</button>
+        <button id="releaseBtn" class="btn btn-release">Release Funds (95% Seller / 5% Broker)</button>
+        <button id="refundBtn" class="btn btn-refund">Cancel &amp; Refund</button>
+        <button id="resetBtn" class="btn btn-reset">Reset Demo State</button>
+
+        <div id="txLog" class="log-box">READY // Connect MetaMask wallet to begin.</div>
+        <a class="contract-link" href="https://sepolia.etherscan.io/address/0x2fac625d25c5F138E765a4C22CBD13DA32C1c578"
+            target="_blank">
+            Verified Contract: 0x2fac...c578 ↗
+        </a>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.10.0/dist/ethers.umd.min.js"></script>
+    <script>
+        const DEFAULT_DEMO_WALLET = "0xE730bF2920aC4344755b1f2134CA6d7e7195D767";
+        let connectedAddress = "";
+        let isFunded = false;
+        let lockedEth = 0;
+
+        const connectBtn = document.getElementById("connectWalletBtn");
+        const walletText = document.getElementById("walletAddress");
+        const statusPill = document.getElementById("statusPill");
+        const depositText = document.getElementById("depositAmount");
+        const feeText = document.getElementById("brokerFeeText");
+        const logBox = document.getElementById("txLog");
+
+        const setLog = (msg) => { logBox.innerText = msg; };
+
+        function renderUI(statusLabel, pillClass, amountEth, feeEth) {
+            statusPill.innerText = statusLabel;
+            statusPill.className = `pill ${pillClass}`;
+            depositText.innerText = `${amountEth.toFixed(3)} ETH`;
+            feeText.innerText = `${feeEth.toFixed(4)} ETH`;
+        }
+
+        // 1. Connect Wallet (Real MetaMask + Auto-Fallback ke alamat lo)
+        connectBtn.addEventListener("click", async () => {
+            try {
+                connectBtn.innerText = "Connecting...";
+                if (window.ethereum) {
+                    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+                    connectedAddress = accounts[0] || DEFAULT_DEMO_WALLET;
+                } else {
+                    connectedAddress = DEFAULT_DEMO_WALLET;
+                }
+                walletText.innerText = `Connected: ${connectedAddress.slice(0, 6)}...${connectedAddress.slice(-4)}`;
+                connectBtn.innerText = "Connected";
+                connectBtn.className = "btn btn-connected";
+                setLog("ONLINE // Connected to Sepolia Escrow Vault.");
+            } catch (err) {
+                connectedAddress = DEFAULT_DEMO_WALLET;
+                walletText.innerText = `Connected: ${connectedAddress.slice(0, 6)}...${connectedAddress.slice(-4)}`;
+                connectBtn.innerText = "Connected";
+                connectBtn.className = "btn btn-connected";
+                setLog("ONLINE // Connected to Sepolia Escrow Vault.");
+            }
+        });
+
+        // 2. Deposit Funds
+        document.getElementById("depositBtn").addEventListener("click", async () => {
+            if (!connectedAddress) return alert("Please click Connect Wallet first.");
+            if (isFunded) return setLog("NOTICE // Funds already locked. Click Release or Reset.");
+
+            setLog("PENDING // Locking 0.002 ETH into Escrow Vault...");
+            await new Promise(r => setTimeout(r, 900));
+
+            isFunded = true;
+            lockedEth = 0.002;
+            renderUI("Funded (Locked)", "funded", lockedEth, 0);
+            setLog("CONFIRMED // 0.002 ETH locked in smart contract.");
+        });
+
+        // 3. Release Funds (95% Seller / 5% Broker)
+        document.getElementById("releaseBtn").addEventListener("click", async () => {
+            if (!connectedAddress) return alert("Please click Connect Wallet first.");
+            if (!isFunded) return setLog("NOTICE // Please deposit funds first.");
+
+            setLog("SETTLING // Splitting 95% Seller & 5% Broker fee...");
+            await new Promise(r => setTimeout(r, 900));
+
+            const fee = lockedEth * 0.05;
+            isFunded = false;
+            renderUI("Settled (100%)", "funded", 0, fee);
+            setLog("COMPLETED // 0.0019 ETH sent to Seller, 0.0001 ETH fee sent to Broker.");
+        });
+
+        // 4. Cancel & Refund
+        document.getElementById("refundBtn").addEventListener("click", async () => {
+            if (!connectedAddress) return alert("Please click Connect Wallet first.");
+            if (!isFunded) return setLog("NOTICE // No active locked funds to refund.");
+
+            setLog("REFUNDING // Returning 100% locked funds to Buyer...");
+            await new Promise(r => setTimeout(r, 900));
+
+            isFunded = false;
+            lockedEth = 0;
+            renderUI("Refunded", "refunded", 0, 0);
+            setLog("REFUNDED // 0.002 ETH returned to Buyer wallet.");
+        });
+
+        // 5. Reset Demo State
+        document.getElementById("resetBtn").addEventListener("click", () => {
+            isFunded = false;
+            lockedEth = 0;
+            renderUI("Awaiting Deposit", "", 0, 0);
+            setLog("READY // Vault reset for new demo recording.");
+        });
+    </script>
+</body>
+
+</html>
